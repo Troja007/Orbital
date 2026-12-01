@@ -18,9 +18,53 @@ The project must be installed in two parts:
 The skills alone are not enough. They depend on the repository content for project context, product context, query-method memory, catalog snapshots, catalog result profiles, helper scripts, and decision records.
 
 The six Orbital project skills are installed from this repository's `skills/`
-folder. Shared knowledge-management skills (`llm-wiki` and
-`personal-knowledge-base`) are separate prerequisites supplied by the target AI
-installation; they are not duplicated in this public project repository.
+folder. Their shared prerequisites are maintained in the private
+`Troja007/ai_projects` repository under `.agents/skills/`; they are not copied
+into this public project repository. A new environment needs access to that
+private source for full Wiki and live API workflows.
+
+## Shared Skill Prerequisites
+
+Install `skill-bootstrap` first, then the shared skills used by Orbital:
+
+- `cisco-security-api-access`
+- `secure-endpoint-edr-xdr-credential-management`
+- `llm-wiki`
+- `personal-knowledge-base`
+- `task-memory` (the user's requested task-local memory behavior)
+
+In a Codex shell, set the skill destination and install `skill-bootstrap` from
+the private canonical repository:
+
+```bash
+SKILL_HOME="${CODEX_HOME:-$HOME/.codex}/skills"
+python3 "$SKILL_HOME/.system/skill-installer/scripts/install-skill-from-github.py" \
+  --repo Troja007/ai_projects \
+  --path .agents/skills/skill-bootstrap \
+  --dest "$SKILL_HOME"
+```
+
+Then use the same `skill-installer` helper to install the remaining shared skills:
+
+```bash
+python3 "$SKILL_HOME/.system/skill-installer/scripts/install-skill-from-github.py" \
+  --repo Troja007/ai_projects \
+  --path .agents/skills/cisco-security-api-access \
+  --path .agents/skills/secure-endpoint-edr-xdr-credential-management \
+  --path .agents/skills/llm-wiki \
+  --path .agents/skills/personal-knowledge-base \
+  --path .agents/skills/task-memory \
+  --dest "$SKILL_HOME"
+```
+
+After the Orbital skills are installed, audit the selected skill directory and
+validate the new environment profile with the installed `skill-bootstrap`
+workflow before using Wiki or API integrations.
+
+If the private repository or one of these skills is unavailable, the full
+integrated Wiki/API workflow is not installed; report that dependency as
+missing. Do not copy credentials, Wiki files, or local profile data from
+another environment.
 
 ## Knowledge And Local Environment Setup
 
@@ -31,16 +75,15 @@ LLM-Wiki and route this project to vault `company-work` using its local
 environment profile. Keep that profile, local paths, and Corporate Wiki files
 out of this repository.
 
-After the repository and six project skills are installed:
+After installing the shared prerequisites and six project skills:
 
-1. Install or verify the general `llm-wiki` and `personal-knowledge-base`
-   capabilities from the target environment's approved skill source.
-2. Configure the local profile for the user's approved Corporate Wiki and verify
-   that the Orbital project route resolves to `company-work`.
-3. Run each project's declared bootstrap or setup contract to create
-   non-secret local directories and templates. Rebuild local caches and runtime
-   state from their documented sources rather than copying machine-specific
-   files from another workspace.
+1. Configure the active local profile with the user's approved Corporate Wiki
+   location and verify that the Orbital project route resolves to `company-work`.
+2. Validate the profile and audit the installed skill set with `skill-bootstrap`.
+   Create only non-secret local directories or templates declared by the skill
+   contracts; rebuild caches and runtime state from documented sources.
+3. Keep task-local memory enabled through the installed `task-memory` workflow,
+   using a new local task-memory root for the new environment.
 4. Provision Orbital credentials only through the approved local secret
    management flow. Never place credential values in chat, the Wiki, or GitHub.
 5. Verify the repository skills, required context folders, Wiki route, and local
@@ -72,16 +115,10 @@ Required steps:
    - `queries_and_scripts/catalog_snapshot/`
    - `queries_and_scripts/catalog_result_profiles/`
    - `skills/`
-4. Preview and install all current project skills using the repository helper (`--apply` only after reviewing its preview):
-   - `skills/github-sync-workflow`
-   - `skills/orbital-api-access`
-   - `skills/orbital-catalog-result-profiles`
-   - `skills/orbital-query-method-memory`
-   - `skills/orbital-run-endpoint-operation`
-   - `skills/orbital-update-catalog`
-5. Install the separate `cisco-security-api-access` prerequisite and, for credential setup, `secure-endpoint-edr-xdr-credential-management` from the approved shared-skill source.
-6. Configure the local Corporate Wiki profile and verify that the Orbital repository route resolves to `company-work`; shared `llm-wiki` and `personal-knowledge-base` skills are required for integrated Wiki memory.
-7. Use `skill-bootstrap` to review and apply each installed package's bootstrap contract; create only non-secret local state.
+4. Install `skill-bootstrap` first, then the shared `ai_projects` prerequisites listed in this guide: Cisco API access, credential management, LLM-Wiki, personal knowledge base, and task memory.
+5. Preview the six Orbital project skills with `python3 tools-and-memory/install_project_skills.py`; after reviewing the preview, install them with `--apply`.
+6. Configure the local Corporate Wiki profile and verify that the Orbital repository route resolves to `company-work`; keep task-local memory enabled.
+7. Use `skill-bootstrap` to validate the profile and audit the installed skill set; create only non-secret local state declared by contracts.
 8. Do not create, request, print, or store credentials in the repository or chat. Provision them only through the approved local secret-management flow.
 9. Do not run Orbital API calls during installation.
 10. Report installed versions, the active Wiki route, and any unconfigured local prerequisites.
