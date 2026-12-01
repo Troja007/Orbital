@@ -1,7 +1,8 @@
 # Orbital Project Workspace
 
-This repository is a working knowledge base and source workspace for Cisco Orbital
-queries, scripts, catalog/API research, and reusable Codex skills.
+This repository is the portable, sanitized source and execution package for Cisco Orbital
+queries, scripts, catalog/API research, and project-specific skills. The Corporate
+LLM-Wiki holds the complete Corporate memory and provenance layer.
 
 The project is not only a collection of SQL snippets. It now contains:
 
@@ -15,23 +16,31 @@ The project is not only a collection of SQL snippets. It now contains:
 - Codex skill working copies for Orbital API access, query-method memory, live or
   scheduled osquery execution, and catalog update work.
 
-## Open Repository Documentation Question
+## Storage and Install Boundary
 
-The owner-only `Troja007/ai_projects` Orbital project README describes the
-Corporate-LLM-Wiki as the location of Orbital memory and this public repository
-as an E1 location for anonymized results and query methods. This README also
-describes GitHub-synced context, method memory, and result profiles. The two
-descriptions have not yet been reconciled into a precise content boundary.
+Thorsten clarified on 2026-12-01 that a new AI workspace should be able to
+obtain and install the Orbital project definitions and executable workflows
+from this public repository. This repository is the portable, sanitized
+Orbital project package: reusable query methods, catalog context and profiles,
+project-specific skills, helper scripts, and install instructions.
 
-The `ai_projects` project README points to `.agents/skills/`, while this
-repository's `INSTALL.md` installs from `skills/`. Their intended source and
-distribution relationship remains to be confirmed. This note documents the
-current difference; it does not change ownership, move content, or establish
-that the skill copies differ.
+The Corporate LLM-Wiki remains the authoritative and comprehensive location for
+Corporate Orbital memory, source provenance, decisions, and curated project
+context. This public repository contains only the reusable, shareable subset;
+it is not a full export of the Corporate Wiki. Existing retention rules still
+keep credentials, raw endpoint results, tenant exports, and local execution
+state outside this public repository.
+
+The project-specific skills in `skills/` are installed from this repository
+using `INSTALL.md`. Shared knowledge-management skills such as `llm-wiki` and
+`personal-knowledge-base` are separate prerequisites supplied by the target AI
+installation. A new workspace must connect to the Corporate Wiki through its
+own approved local environment profile; no profile or Corporate Wiki data is
+included here.
 
 ## Table Of Contents
 
-- [Open Repository Documentation Question](#open-repository-documentation-question)
+- [Storage and Install Boundary](#storage-and-install-boundary)
 - [Continuous Improvement Model](#continuous-improvement-model)
 - [Project Knowledge Model](#project-knowledge-model)
   - [Diagram Box Descriptions](#diagram-box-descriptions)
@@ -57,7 +66,7 @@ The project is designed to improve query quality and investigation speed over ti
 
 Each useful query, script, catalog comparison, endpoint investigation, context import, and analyst correction should improve future work when it produces reusable knowledge. Store that reusable knowledge as sanitized project context, product context, query-method memory, catalog result profiles, notes, or skills.
 
-The repository should contain enough GitHub-synced memory, knowledge, context, and reusable skills that a new Codex workspace can import the repo and immediately benefit from prior outcomes.
+The repository should contain enough sanitized reusable method knowledge and executable project content for a new Codex workspace to operate the supported Orbital workflows. Full Corporate memory and source provenance remain in the Corporate LLM-Wiki.
 
 Do not sync raw endpoint evidence. The reusable outcome is the method: what question was asked, which table/query/script pattern helped, when it applies, what assumptions or caveats matter, and how to interpret the result shape safely.
 
@@ -316,8 +325,9 @@ For Codex or human review, read these files first:
 - Generated query artifacts are temporary by default. Do not add new generated
   SQL/JSON files to GitHub unless the user explicitly asks to promote a specific
   query into `queries_and_scripts/custom_queries/`.
-- `product-context/`: product-specific investigation context,
-  currently focused on Cisco Secure Client and Cisco Secure Endpoint.
+- `product-context/`: portable schema and investigation context. Full Corporate
+  context may be represented by an `outcomes://company-work/...` pointer; the
+  referenced outcome remains in the Corporate LLM-Wiki.
 - `tools-and-memory/query-method-memory/`: reusable query-method memory. These records
   store query design and lessons, not endpoint result rows.
 - `skills/`: installable Orbital Codex skills for use from GitHub.

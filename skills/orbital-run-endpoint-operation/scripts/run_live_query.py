@@ -14,6 +14,8 @@ from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
+import operation_method_memory
+
 
 SERVERS = {
     "na": "https://orbital.amp.cisco.com/v0",
@@ -69,9 +71,7 @@ ERROR_CONTEXT: dict[str, object] = {}
 
 def default_org_mapping_state_file() -> str:
     return str(
-        Path.home()
-        / ".codex"
-        / "state"
+        (Path(os.environ["AI_STATE_DIR"]) if os.environ.get("AI_STATE_DIR") else Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex") / "state").expanduser()
         / "cisco-security-api-access"
         / "current_org_mapping.json"
     )
@@ -124,6 +124,12 @@ def parse_args() -> argparse.Namespace:
         "--run-ledger",
         default="local/orbital_query_runs/live_query_runs.jsonl",
         help="JSONL ledger for query job IDs and status metadata. Stores no endpoint rows.",
+    )
+    parser.add_argument(
+        "--operation-memory-file",
+        type=Path,
+        default=operation_method_memory.default_memory_file(),
+        help="Global non-sensitive Orbital runtime method memory JSON path.",
     )
     parser.add_argument(
         "--org-context-file",
@@ -936,7 +942,9 @@ def parse_rows(payload: dict) -> tuple[list[dict], list[dict]]:
             for index in range(0, len(values), width):
                 chunk = values[index : index + width]
                 if len(chunk) == width:
-                    result_rows.append(dict(zip(columns, chunk)))
+                    row = {"host": host, "nodeId": node_id, "label": query_result.get("label")}
+                    row.update(dict(zip(columns, chunk)))
+                    result_rows.append(row)
         if result_rows:
             rows.extend(result_rows)
         else:
@@ -1011,6 +1019,12 @@ def parse_immediate_rows(payload: dict) -> tuple[list[dict], list[dict]]:
     if stored_rows or stored_meta:
         return stored_rows, stored_meta or legacy_meta
     return legacy_rows, legacy_meta
+
+
+def orbital_job_results_url(region: str, job_id: object) -> str:
+    """Return the factual Orbital UI URL for a completed job when its ID is available."""
+    identifier = str(job_id or "").strip()
+    return f"{SERVERS[region].removesuffix('/v0')}/jobs/{identifier}/results" if identifier else ""
 
 
 def summarize_job_results(payload: dict) -> dict:
@@ -1254,6 +1268,7 @@ def main() -> int:
             "mode": "job_results" if args.job_results else "job_status",
             "orbital_queryID": args.job_id,
             "response_id": args.job_id,
+            "job_results_url": orbital_job_results_url(region, args.job_id) if args.job_results else "",
             "osquery_tables": [],
             "osquery_tables_status": "not_available_existing_job_lookup",
             "context": context_summary,
@@ -1401,6 +1416,7 @@ def main() -> int:
         "query_name": args.name or args.label,
         "orbital_queryID": orbital_query_id,
         "response_id": orbital_query_id,
+        "job_results_url": orbital_job_results_url(region, orbital_query_id),
         "context": context_summary,
         "task_id": args.task_id,
         "task_name": args.task_name,
@@ -1563,6 +1579,22 @@ def main() -> int:
                 | task,
             )
             record_foundational_error(exc)
+    method_memory = operation_method_memory.record_query(
+        args.operation_memory_file,
+        sql=sql,
+        tables=osquery_tables,
+        targets=targets,
+        execution_profile=args.execution_profile,
+        query_mode="scheduled" if scheduled_mode else "live",
+        status=status,
+        answered_endpoint_count=int(output["answered_endpoint_count"]),
+        row_count=int(output["row_count"]),
+        query_error_count=int(output["query_error_count"]),
+    )
+    output["method_memory"] = method_memory or {
+        "saved": False,
+        "memory_file": str(args.operation_memory_file),
+    }
     output["timing_ms"]["total"] = round((time.monotonic() - started_at) * 1000)
     print(json.dumps(output, indent=2))
     return 0

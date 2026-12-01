@@ -20,7 +20,7 @@ MAX_METHODS = 200
 
 
 def default_memory_file() -> Path:
-    return Path.home() / ".codex" / "state" / "orbital-run-endpoint-operation" / "query_method_memory.json"
+    return (Path(os.environ["AI_STATE_DIR"]) if os.environ.get("AI_STATE_DIR") else Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex") / "state").expanduser() / "orbital-run-endpoint-operation" / "query_method_memory.json"
 
 
 def utc_now() -> str:

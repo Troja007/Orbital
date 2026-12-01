@@ -17,11 +17,81 @@ The project must be installed in two parts:
 
 The skills alone are not enough. They depend on the repository content for project context, product context, query-method memory, catalog snapshots, catalog result profiles, helper scripts, and decision records.
 
-The owner-only `Troja007/ai_projects` Orbital project README also points to
-`.agents/skills/`, while this guide installs from this repository's `skills/`.
-The source/distribution relationship has not yet been reconciled. Before
-updating an existing global installation, verify which version is intended;
-this guide does not establish that the two copies are identical or different.
+The six Orbital project skills are installed from this repository's `skills/`
+folder. Their shared prerequisites are maintained in the private
+`Troja007/ai_projects` repository under `.agents/skills/`; they are not copied
+into this public project repository. A new environment needs access to that
+private source for full Wiki and live API workflows.
+
+## Shared Skill Prerequisites
+
+Install `skill-bootstrap` first, then the shared skills used by Orbital:
+
+- `cisco-security-api-access`
+- `secure-endpoint-edr-xdr-credential-management`
+- `llm-wiki`
+- `personal-knowledge-base`
+- `task-memory` (the user's requested task-local memory behavior)
+
+In a Codex shell, set the skill destination and install `skill-bootstrap` from
+the private canonical repository:
+
+```bash
+SKILL_HOME="${CODEX_HOME:-$HOME/.codex}/skills"
+python3 "$SKILL_HOME/.system/skill-installer/scripts/install-skill-from-github.py" \
+  --repo Troja007/ai_projects \
+  --path .agents/skills/skill-bootstrap \
+  --dest "$SKILL_HOME"
+```
+
+Then use the same `skill-installer` helper to install the remaining shared skills:
+
+```bash
+python3 "$SKILL_HOME/.system/skill-installer/scripts/install-skill-from-github.py" \
+  --repo Troja007/ai_projects \
+  --path .agents/skills/cisco-security-api-access \
+  --path .agents/skills/secure-endpoint-edr-xdr-credential-management \
+  --path .agents/skills/llm-wiki \
+  --path .agents/skills/personal-knowledge-base \
+  --path .agents/skills/task-memory \
+  --dest "$SKILL_HOME"
+```
+
+After the Orbital skills are installed, audit the selected skill directory and
+validate the new environment profile with the installed `skill-bootstrap`
+workflow before using Wiki or API integrations.
+
+If the private repository or one of these skills is unavailable, the full
+integrated Wiki/API workflow is not installed; report that dependency as
+missing. Do not copy credentials, Wiki files, or local profile data from
+another environment.
+
+## Knowledge And Local Environment Setup
+
+This repository provides the portable, sanitized Orbital execution package. It
+does not contain the complete Corporate project memory. For full Corporate
+context, the target environment must have authorized access to the Corporate
+LLM-Wiki and route this project to vault `company-work` using its local
+environment profile. Keep that profile, local paths, and Corporate Wiki files
+out of this repository.
+
+After installing the shared prerequisites and six project skills:
+
+1. Configure the active local profile with the user's approved Corporate Wiki
+   location and verify that the Orbital project route resolves to `company-work`.
+2. Validate the profile and audit the installed skill set with `skill-bootstrap`.
+   Create only non-secret local directories or templates declared by the skill
+   contracts; rebuild caches and runtime state from documented sources.
+3. Keep task-local memory enabled through the installed `task-memory` workflow,
+   using a new local task-memory root for the new environment.
+4. Provision Orbital credentials only through the approved local secret
+   management flow. Never place credential values in chat, the Wiki, or GitHub.
+5. Verify the repository skills, required context folders, Wiki route, and local
+   prerequisites. Do not make Orbital API calls during installation.
+
+If the Corporate Wiki is not available in a new environment, the sanitized
+repository context remains usable, but that environment must report that its
+complete Corporate memory layer has not been connected.
 
 ## Prompt For A New Codex Chat
 
@@ -45,36 +115,34 @@ Required steps:
    - `queries_and_scripts/catalog_snapshot/`
    - `queries_and_scripts/catalog_result_profiles/`
    - `skills/`
-4. Install all project skills from the repository:
-   - `skills/github-sync-workflow`
-   - `skills/orbital-api-access`
-   - `skills/orbital-catalog-result-profiles`
-   - `skills/orbital-query-method-memory`
-   - `skills/orbital-run-endpoint-operation`
-   - `skills/orbital-update-catalog`
-5. Verify the skills are installed.
-6. Do not create, request, print, or store credentials.
-7. Do not run Orbital API calls yet.
-8. Report what was installed, what project context was found, and what is still missing or local-only.
+4. Install `skill-bootstrap` first, then the shared `ai_projects` prerequisites listed in this guide: Cisco API access, credential management, LLM-Wiki, personal knowledge base, and task memory.
+5. Preview the six Orbital project skills with `python3 tools-and-memory/install_project_skills.py`; after reviewing the preview, install them with `--apply`.
+6. Configure the local Corporate Wiki profile and verify that the Orbital repository route resolves to `company-work`; keep task-local memory enabled.
+7. Use `skill-bootstrap` to validate the profile and audit the installed skill set; create only non-secret local state declared by contracts.
+8. Do not create, request, print, or store credentials in the repository or chat. Provision them only through the approved local secret-management flow.
+9. Do not run Orbital API calls during installation.
+10. Report installed versions, the active Wiki route, and any unconfigured local prerequisites.
 
-Use the repository content as the project knowledge base. The skills alone are not enough; the repo files are required context.
+Use the repository as the portable, sanitized Orbital execution package. For complete Corporate project memory, also connect the authorized Corporate LLM-Wiki through the active environment profile; the repository alone is not a full export of that Wiki.
 ```
 
 ## Skill Install Command
 
-Run this from any shell where Codex skills are available:
+From the cloned repository, preview the current project skill installation:
 
 ```bash
-python3 ~/.codex/skills/.system/skill-installer/scripts/install-skill-from-github.py \
-  --repo Troja007/Orbital \
-  --path skills/github-sync-workflow \
-  --path skills/orbital-api-access \
-  --path skills/orbital-catalog-result-profiles \
-  --path skills/orbital-query-method-memory \
-  --path skills/orbital-run-endpoint-operation \
-  --path skills/orbital-update-catalog
+python3 tools-and-memory/install_project_skills.py
 ```
 
+Then install the six current skill trees:
+
+```bash
+python3 tools-and-memory/install_project_skills.py --apply
+```
+
+The installer refuses to overwrite an existing skill folder and excludes
+nested `versions/` history so only one active `SKILL.md` per skill is
+installed. Review an existing installation before choosing a different target.
 Restart Codex after installing or updating skills.
 
 ## Expected GitHub-Synced Content
