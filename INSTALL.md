@@ -49,11 +49,12 @@ Then use the same `skill-installer` helper to install the remaining shared skill
 ```bash
 python3 "$SKILL_HOME/.system/skill-installer/scripts/install-skill-from-github.py" \
   --repo Troja007/ai_projects \
-  --path .agents/skills/cisco-security-api-access \
-  --path .agents/skills/secure-endpoint-edr-xdr-credential-management \
-  --path .agents/skills/llm-wiki \
-  --path .agents/skills/personal-knowledge-base \
-  --path .agents/skills/task-memory \
+  --path \
+    .agents/skills/cisco-security-api-access \
+    .agents/skills/secure-endpoint-edr-xdr-credential-management \
+    .agents/skills/llm-wiki \
+    .agents/skills/personal-knowledge-base \
+    .agents/skills/task-memory \
   --dest "$SKILL_HOME"
 ```
 
