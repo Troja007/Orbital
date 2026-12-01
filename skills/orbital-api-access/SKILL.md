@@ -5,7 +5,15 @@ description: Access Cisco Orbital API and catalog context. Use when Codex needs 
 
 # Orbital API Access
 
-Use this skill for Cisco Orbital API connectivity and catalog context work. Keep this separate from endpoint operation execution; use `orbital-run-endpoint-operation` when the task is to run osquery SQL against explicit target endpoints. Use `orbital-query-method-memory` when the task is to improve SQL design, reuse prior query methods, or find relevant catalog/osquery mappings.
+Use this skill for Cisco Orbital API connectivity and catalog context work. Keep this separate from live endpoint query execution; use `orbital-run-endpoint-operation` when the task is to run osquery SQL against explicit target endpoints. Use `orbital-query-method-memory` when the task is to improve SQL design, reuse prior query methods, or find relevant catalog/osquery mappings.
+
+## SherlockBond Routing Gate
+
+Before any external Orbital API request, require the task coordinator to apply
+the `SherlockBond Routing Gate` in `cisco-security-api-access`. Return a
+handoff request for `SherlockBond` when verified named-agent dispatch exists;
+otherwise apply that gate's embedded fallback. Do not call Orbital, select a
+credential source, or claim agent execution before a route result exists.
 
 ## Project Change Log
 

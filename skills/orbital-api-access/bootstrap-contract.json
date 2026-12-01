@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "skill": "orbital-api-access",
+  "environment_variables": [],
+  "credential_requirements": [
+    {
+      "authentication": "Orbital OAuth credentials resolved through Cisco Security API access",
+      "storage_boundary": "local credential store",
+      "never_commit": true
+    }
+  ],
+  "local_storage": [],
+  "templates": [],
+  "dependencies": ["cisco-security-api-access"],
+  "manual_setup": [
+    "Configure a local Cisco Security API environment mapping before making a live Orbital request."
+  ],
+  "path_resolution": "Resolve Orbital credentials and project context through the active task and Cisco Security API access; do not infer local project paths."
+}

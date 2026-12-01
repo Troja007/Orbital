@@ -5,7 +5,15 @@ description: Create, preview, validate, and upload Cisco Orbital organization ca
 
 # Orbital Update Catalog
 
-Use this skill for write-capable Orbital Catalog query work. Keep it separate from endpoint operation execution: this skill creates, previews, or removes organization catalog query definitions, while `orbital-run-endpoint-operation` runs queries against endpoints.
+## SherlockBond Routing Gate
+
+Before any external catalog read or mutation, require the task coordinator to
+apply the `SherlockBond Routing Gate` in `cisco-security-api-access`. Return a
+handoff request for `SherlockBond` when verified named-agent dispatch exists;
+otherwise apply its embedded fallback. The gate does not replace the
+target-specific confirmation required for catalog changes.
+
+Use this skill for write-capable Orbital Catalog query work. Keep it separate from endpoint query execution: this skill creates, previews, or removes organization catalog query definitions, while `orbital-run-endpoint-operation` runs queries against endpoints.
 
 ## Project Change Log
 

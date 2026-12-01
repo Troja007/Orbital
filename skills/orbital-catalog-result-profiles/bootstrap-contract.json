@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "skill": "orbital-catalog-result-profiles",
+  "environment_variables": [],
+  "credential_requirements": [],
+  "local_storage": [],
+  "templates": [],
+  "dependencies": ["cisco-security-api-access"],
+  "manual_setup": [],
+  "path_resolution": "Resolve catalog profile inputs from the active task. Cisco Security API access is required only when requesting an external catalog refresh."
+}

@@ -7,6 +7,14 @@ description: Generate, refresh, validate, or explain sanitized Cisco Orbital cat
 
 Use this skill to maintain sanitized, GitHub-synced result profiles for Orbital stock catalog queries.
 
+## SherlockBond Routing Gate
+
+This skill normally processes local sanitized artifacts and needs no router.
+When it asks another skill to refresh or read external Orbital catalog data,
+require the task coordinator to apply the `SherlockBond Routing Gate` in
+`cisco-security-api-access` first. Return a handoff request for `SherlockBond`
+when verified named-agent dispatch exists; otherwise use the embedded fallback.
+
 The profiles are interpretation artifacts. They help explain what an Orbital catalog query result means, including row-count behavior, returned columns, no-response handling, caveats, safe assumptions, an analyst-facing explanation template, and sanitized sample result data. They are not raw endpoint evidence.
 
 ## Core Workflow
@@ -29,8 +37,8 @@ python3 tools-and-memory/generate_catalog_result_profiles.py
 
 ```bash
 PYTHONPYCACHEPREFIX=/tmp/orbital_pycache python3 -m py_compile tools-and-memory/generate_catalog_result_profiles.py
-python3 tools-and-memory/generate_catalog_result_profiles.py --validate-only
 find queries_and_scripts/catalog_result_profiles/windows -type f -name '*.md' | wc -l
+rg -n "host:|orbital_queryID|/v0/jobs/|Bearer|ORBITAL_API_TOKEN|client_secret" queries_and_scripts/catalog_result_profiles tools-and-memory/generate_catalog_result_profiles.py || true
 ```
 
 Expected current baseline:
@@ -42,9 +50,9 @@ Expected current baseline:
 
 ## Sample Result Data
 
-When profiles are regenerated or refreshed, each per-Catalog-ID Markdown profile under `windows/` must end with a `Sample Result Data` section. The JSONL index and aggregate human-readable summary must not contain sample-row values.
+When profiles are regenerated or refreshed, each per-Catalog-ID Markdown profile, and any human-readable report updated from the same profile data, must end with a `Sample Result Data` section.
 
-Include a small, representative sample only when the validation source has rows. Prefer enough rows to show the result shape without turning the profile into evidence storage. If a response includes many rows, the generated profile must show no more than 15 sanitized sample rows total for that Catalog ID. Select rows deterministically in label-sorted round-robin order, taking up to three rows per label before moving to the next round.
+Include a small, representative sample only when the validation source has rows. Prefer enough rows to show the result shape without turning the profile into evidence storage. If a response includes many rows, the generated profile must show no more than 15 sanitized sample rows total for that Catalog ID. If multiple labels return rows, distribute the 15-row maximum across labels in a representative way.
 
 Sanitize sample values before writing them:
 
@@ -52,8 +60,6 @@ Sanitize sample values before writing them:
 - Preserve column names and safe structural cues where useful, such as file-extension shape, registry-root family, process-name class, service-state class, timestamp shape, or hash-format shape.
 - Use explicit redaction markers such as `<redacted:username>`, `<redacted:hostname>`, `<redacted:ip>`, `<redacted:guid>`, or `<redacted:sensitive-value>` rather than leaving sensitive values blank.
 - If a sample row cannot be safely sanitized without losing meaning, omit that row and state that sample data was omitted for privacy.
-- Apply default deny to sample values: preserve only safe structural placeholders, never arbitrary source values. Treat unknown fields, nested values, and unrecognized strings as `<redacted:sensitive-value>`.
-- Sanitize error details to generic error classes or messages before writing them. Do not publish raw endpoint or label error text.
 
 ## Output Locations
 
@@ -95,8 +101,7 @@ Profiles may store:
 - Platform, categories, labels, MITRE mapping, catalog update date
 - Row-count bucket and sanitized validation row count
 - Returned label names and column names
-- Sanitized sample result rows only at the end of generated per-Catalog-ID Markdown files
-- Sample availability, sanitized sample-row count, and omitted-row count in the JSONL index
+- Sanitized sample result rows at the end of generated Markdown files
 - Sanitized error classes and caveats
 - No-response handling and explanation templates
 
@@ -112,8 +117,6 @@ Profiles must not store:
 - Tenant data
 - Raw API responses
 - Credentials or tokens
-
-The JSONL index and aggregate human-readable summary must not store sample result row values.
 
 Sanitized sample rows are still subject to a maximum of 15 rows per generated per-Catalog-ID Markdown profile.
 

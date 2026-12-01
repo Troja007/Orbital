@@ -60,9 +60,7 @@ def parse_args() -> argparse.Namespace:
         default=os.environ.get(
             "ORBITAL_ORG_MAPPING_STATE_FILE",
             str(
-                Path.home()
-                / ".codex"
-                / "state"
+                (Path(os.environ["AI_STATE_DIR"]) if os.environ.get("AI_STATE_DIR") else Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex") / "state").expanduser()
                 / "cisco-security-api-access"
                 / "current_org_mapping.json"
             ),

@@ -4,6 +4,20 @@ This project is for working on Cisco Orbital queries and scripts.
 
 The project is a GitHub-synced knowledge and memory system, not just a file store. Each useful query, script, catalog comparison, endpoint investigation, context import, or analyst correction should improve future quality and speed when it produces reusable knowledge. Store reusable knowledge in sanitized project context, product context, query-method memory, catalog result profiles, notes, or skills so a new Codex workspace importing this repository can immediately benefit from prior outcomes.
 
+## Knowledge And Storage Boundary
+
+This public repository is the portable, sanitized Orbital project package. The
+Corporate LLM-Wiki is the comprehensive source for Corporate project memory,
+provenance, decisions, and curated source context. The repository is a
+reusable operational subset, not a copy of the complete Wiki. Use the active
+project route when Corporate Wiki context is needed; if the Wiki is unavailable,
+state that limitation instead of treating this repository as complete memory.
+
+Shared knowledge-management skills and the local environment profile are
+installed and configured by the target AI environment. Do not copy Wiki data,
+local profiles, runtime state, credentials, or raw endpoint results into this
+public repository.
+
 ## Cross-Skill Continuous Improvement
 
 For recurring work, use a single unambiguous `tested` or `validated` stored method as the direct path when it matches the request, platform, and target scope. For an exact read-only task, execute it without repeating catalog discovery, broad research, or a proposal step. Use deeper reasoning only when the stored method is missing, ambiguous, stale, parameter-incomplete, risky, or the first attempt fails.

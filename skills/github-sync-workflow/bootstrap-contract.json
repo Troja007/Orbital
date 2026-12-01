@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "skill": "github-sync-workflow",
+  "environment_variables": [
+    {
+      "name": "CODEX_HOME",
+      "kind": "configuration",
+      "required": false,
+      "purpose": "Codex state root; defaults to the platform Codex home."
+    },
+    {
+      "name": "CODEX_PROJECTS_REPOSITORY",
+      "kind": "configuration",
+      "required": false,
+      "purpose": "Optional canonical codex_projects checkout."
+    }
+  ],
+  "credential_requirements": [
+    {
+      "kind": "Git hosting credential",
+      "storage": "Git credential manager, SSH agent, or GitHub CLI",
+      "never_commit": true
+    }
+  ],
+  "local_storage": [],
+  "templates": [],
+  "dependencies": [],
+  "manual_setup": [
+    "Set CODEX_PROJECTS_REPOSITORY only when automatic repository discovery is insufficient; verify remote and repository scope before mutation."
+  ],
+  "path_resolution": "Use CODEX_PROJECTS_REPOSITORY or discover the repository by configured remote and scope file."
+}

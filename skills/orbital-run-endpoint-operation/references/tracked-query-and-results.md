@@ -10,6 +10,14 @@ Persist a submission before monitoring. Reuse `orbital_queryID` with `/v0/jobs/{
 
 Treat no rows as a no-hit only when at least one endpoint answered, the job is no longer pending, and `query_error_count` is zero. A missing response can mean that an endpoint did not answer within the scheduled window. For endpoint SQL/table/column errors, surface the nested osquery error before a generic endpoint error. Do not blindly rerun a replacement query: follow the one-attempt, same-scope recovery rules in the main skill after diagnosing the exact error class.
 
+When a completed tracked job has zero answered endpoints and zero query errors,
+it is an endpoint non-response only after any applicable exact-host
+FQDN-resolution fallback has finished. For a single explicit host, hand the
+outcome to the SherlockBond routing contract for read-only last-seen context.
+For every broad/multi-endpoint selector, report only Orbital counts; never
+derive a missing target total from rows or perform one follow-up lookup per
+possible endpoint.
+
 Store meaningful errors only in the local query ledger. Store phase, error scope, sanitized text/hash, optional label, Job ID, and HTTP status. Never store raw results, endpoint identity, ORG data, credentials, or tokens.
 
 ## Report Format
@@ -24,6 +32,7 @@ Checked `host:EXAMPLE-HOST` with `operation_name`.
 - `orbital_queryID`: `...`
 - Target count reported by Orbital: `1` or `not reported`
 - Endpoint answered: `1`
+- Endpoints not answered: `0` or `not derivable from the Orbital response`
 - Data rows: `N`
 - Errors: `0` (only when relevant)
 

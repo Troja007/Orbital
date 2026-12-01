@@ -1,11 +1,19 @@
 ---
 name: orbital-query-method-memory
-description: Build and use a Cisco Orbital/osquery query-method knowledge base without storing endpoint results. Use when Codex needs to decide when to use which Orbital query or stock Orbital script for a threat, alert, IOC, analyst question, endpoint state question, or prior investigation pattern by combining local query-method memory with Orbital Catalog categories, MITRE TTP mappings, catalog Name/ID metadata, osquery table and column validation, platform assumptions, targeting notes, stock-script usage guidance, and prior lessons.
+description: Build and use a Cisco Orbital/osquery query-method knowledge base without storing endpoint results. Use when Codex needs to decide when to use which Orbital query or stock Orbital script for a threat, alert, IOC, analyst question, endpoint state question, or prior investigation pattern by combining local query-method memory with Orbital Catalog categories, MITRE TTP mappings, catalog Name/ID metadata, osquery table and column validation, platform assumptions, targeting notes, stock-script usage guidance, and prior lessons. Also use when the user confirms an Orbital result and asks to add it to memory, for example "ergänze im Memory".
 ---
 
 # Orbital Query Method Memory
 
 Use this skill to improve Orbital investigation speed and quality over time by building a knowledge base that explains when to use which Orbital query and, for stock catalog scripts only, when to use which script. This skill stores methods, input patterns, decision guidance, reasoning, catalog references, MITRE/category context, stock-script usage guidance, and lessons learned. It must not store live query result rows, endpoint-specific evidence, custom script content, or custom script execution details.
+
+## SherlockBond Routing Gate
+
+When this skill hands an investigation to an external Orbital operation, require
+the task coordinator to apply the `SherlockBond Routing Gate` in
+`cisco-security-api-access` first. Return a handoff request for `SherlockBond`
+when verified named-agent dispatch exists; otherwise use the documented embedded
+fallback. Local method-memory work alone does not require a router invocation.
 
 Treat every useful query design, endpoint investigation, catalog comparison, context import, and analyst correction as a possible memory improvement. Save only reusable and sanitized method knowledge after user approval so the GitHub-synced project becomes faster and more accurate for future Codex workspaces.
 
@@ -76,6 +84,7 @@ Acceptable approval examples:
 - "yes, update memory"
 - "save this method"
 - "validated"
+- "ergänze im Memory" (runs the Memory Addition Workflow)
 
 If the user only confirms that the result is correct but does not clearly approve a memory update, ask whether the reusable method should be saved. If the user asks to change the response before approval, revise the response and ask again. If the user does not approve, leave memory unchanged.
 
@@ -390,6 +399,43 @@ Before saving a new method record:
 10. Reject custom script storage in method memory for now. If the useful lesson came from a custom script, store only a sanitized note that custom-script method memory is out of scope unless another project artifact is explicitly requested.
 
 When updating an existing method record, preserve useful prior lessons and add a dated note rather than overwriting historical reasoning.
+
+## Memory Addition Workflow
+
+Use this workflow when the user confirms a just-produced Orbital result and asks to add it to memory in one short command, for example "ergänze im Memory", "ins Memory", "update memory", or "save this method". The command is the approval required by the User Approval Gate for that result. Do not ask again unless a step below stops.
+
+Applies only to an Orbital query or stock-script result produced earlier in the same task. If no such result exists, or several results could be meant, ask one question that names the candidates.
+
+Run these steps in order:
+
+1. **Assign.** Search `tools-and-memory/query-method-memory/` for a record that matches the result's investigation intent, platform and tables.
+   - Exactly one match: update that record.
+   - No match: create a record from `_template.yaml` in the fitting category folder.
+   - Several plausible matches: stop and ask which one, naming the files.
+2. **Fill.** Apply the Save Or Update Workflow and the Knowledge Base Requirements. In addition:
+   - `interpretation`: what a returned row means for this question, what zero rows after an answered endpoint means, typical benign hits, and what the result does not prove. Base it on the user-confirmed answer, not on the raw rows.
+   - `preferred_next_queries`: mark a follow-up that relies on a table not used by any Orbital catalog entry with `orbital_availability: unverified`.
+   - `validation`: set the status by what actually happened. Use `tested` after one answered run. Keep `validated` only if it was already validated and the new run agrees. Record `validated_against` with the date and the osquery or Orbital version when the run reported one.
+   - `lessons`: add a dated note. Never overwrite earlier lessons.
+3. **Link the profile.** When the method uses a stock catalog query, add `result_profile:` with the matching `queries_and_scripts/catalog_result_profiles/<platform>/<catalog_id>__<name>.md` path. Do not edit generated profiles. If the result contradicts the profile, record that in `lessons` and report it.
+4. **Sanitize.** Apply the Core Boundary and the Natural-Language Input Memory rules. Before continuing, search the changed files for hostnames, usernames, IP addresses, GUIDs, Orbital IDs, Job IDs and tenant values from this task. Replace each one with a placeholder.
+5. **Gate.** If the project provides a publish-safety check, run it. In the Orbital project this is `python3 tools-and-memory/check_publish_safety.py`. On findings, stop: do not commit, show the findings, and propose fixes.
+6. **Propose to GitHub.** If the project is a Git repository with a configured remote, do the following:
+   - Create a branch `memory/<record-slug>-<YYYYMMDD>`.
+   - Commit only the changed memory files. Include decision records only if a durable decision changed.
+   - Push the branch and open a pull request to the default branch. Put the record path, what changed, and the gate result in the PR body.
+   - Never merge. Merge only when the user explicitly asks to merge that pull request, for example "merge".
+
+   If pushing or opening the PR is not possible, leave the commit on the local branch and report why.
+7. **Knowledge layer.** If the active environment profile routes this project to an LLM-Wiki, hand off a concise entry to the configured knowledge-capture skill. The entry contains the method title, the question it answers, and links to the record and the pull request. It contains no endpoint evidence. If no route is configured, skip this step and say so. Never guess a Wiki location.
+8. **Report.** End with one compact block:
+   - record path, and whether it is new or updated,
+   - fields changed,
+   - gate result,
+   - pull request link or local branch,
+   - knowledge-layer status.
+
+Bounded failure path: each step stops on its first real failure and reports that step. A failed step is not retried with broadened scope. Steps 1 to 4 change local files only. Nothing becomes public before the user merges the pull request.
 
 ## Output Style
 

@@ -5,7 +5,29 @@ description: Run targeted Cisco Orbital osquery queries and approved endpoint sc
 
 # Orbital Run Endpoint Operation
 
+## SherlockBond Routing Gate
+
+Before any Orbital endpoint query or stock-script operation, require the task
+coordinator to apply the `SherlockBond Routing Gate` in
+`cisco-security-api-access`. Return a handoff request for `SherlockBond` when
+verified named-agent dispatch exists; otherwise apply its embedded fallback.
+Do not resolve a target, choose an Orbital credential source, or execute an
+operation before the gate returns the selected environment and route.
+
 Use the helper at `scripts/run_live_query.py` for custom osquery. Use `scripts/run_live_script.py` only for an explicit catalog or reviewed inline script. Never send a script to a query endpoint.
+
+## XDR Finding Handoff
+
+For a completed query job, return factual Orbital evidence only: result rows,
+the answered endpoint's `nodeId`, hostname, `orbital_queryID`, region, and
+the canonical `job_results_url`. Do not construct OCSF, select an OCSF class,
+or infer observables here.
+
+`xdr-findings-intake` owns the OCSF mapping and consumes this result shape to
+build, validate, and optionally post a finding. A job ID is mandatory for an
+XDR finding because its source link must be the exact `/jobs/<job-id>/results`
+URL. Empty result rows, missing endpoint identity, or a missing Job ID are
+valid Orbital outcomes but are not eligible XDR findings.
 
 ## Fast Query Path
 
@@ -16,14 +38,46 @@ Use this path first when all of these are true:
 - The currently selected global ORG mapping is acceptable; the user does not name a new ORG group.
 - The query is a simple known-table check or the table/columns are clear from the supplied SQL.
 
-For supplied SQL or a built-in direct path, do not search catalog snapshots, project memory, or project-relative context files before submission. The helper reads the current global mapping at `~/.codex/state/cisco-security-api-access/current_org_mapping.json` and the mapping's credential source directly. Do not ask to rediscover ORGs already selected in that mapping.
+For supplied SQL or a built-in direct path, do not search catalog snapshots, project memory, or project-relative context files before submission. The helper reads the current global mapping at `$AI_STATE_DIR/cisco-security-api-access/current_org_mapping.json` and the mapping's credential source directly. Do not ask to rediscover ORGs already selected in that mapping.
 
 For a natural-language request without SQL, make one focused lookup in available query-method memory before broader research. If exactly one `tested` or `validated` record matches the stated task, platform, and target scope and supplies a read-only SQL pattern with no unresolved parameters, execute that stored pattern directly. Do not perform catalog discovery, open-ended schema research, or a proposal/confirmation round after this kind of memory hit. If the match is missing, draft, deprecated, ambiguous, or needs a value the user did not provide, use the normal query-design path instead.
+
+## Cross-Task Runtime Memory
+
+Every real query submitted through `run_live_query.py` automatically updates the
+global runtime memory at
+`$AI_STATE_DIR/orbital-run-endpoint-operation/query_method_memory.json`.
+This works from any task and does not depend on the current workspace. The
+helper stores only the SQL fingerprint, osquery table order, selector *kinds*,
+execution profile, query mode, outcome class, and timestamps. It never stores
+SQL text, target values, endpoint identifiers, result rows, Job IDs,
+credentials, ORG IDs, or tenant data.
+
+At the start of a new or non-trivial task, inspect the relevant runtime memory
+before broader research:
+
+```bash
+python3 "<this skill>/scripts/operation_method_memory.py" \
+  --table TABLE_NAME
+```
+
+Use a previous `completed` or `no_hit` entry only as operational evidence that
+the query shape and table set have run. It does not prove a threat, endpoint
+state, result, or that literal values from a prior task are reusable. For
+semantic query selection and reusable SQL templates, continue to use
+`orbital-query-method-memory` and its sanitized project records. Do not create
+duplicate project records merely because a runtime entry exists.
+
+The helper reports `method_memory.saved` in every real-query response. Mention
+that state only when it affects troubleshooting or when the user asks; always
+report it if saving failed. This automatic runtime capture is the approved
+cross-task memory update for this skill. Project/GitHub method memory remains
+the curated, sanitized layer and must not contain endpoint evidence.
 
 Submit with the interactive profile. It uses `POST /query/run`, skips Job-status polling, and returns after the API response:
 
 ```bash
-python3 "${CODEX_HOME:-$HOME/.codex}/skills/orbital-run-endpoint-operation/scripts/run_live_query.py" \
+python3 "<this skill>/scripts/run_live_query.py" \
   --execution-profile interactive \
   --target host:EXAMPLE-HOST \
   --label codex_system_info \
@@ -35,7 +89,7 @@ The interactive profile accepts only one explicit host selector and a read-only 
 
 ## Hostname Resolution And Stable Targeting
 
-When the user supplies a hostname such as `lab-host-03`, start the requested read-only query directly with `host:lab-host-03`. Treat endpoint resolution as the number of answered endpoints, not the number of data rows: a response with zero data rows can still identify exactly one target.
+When the user supplies a hostname such as `victim3`, start the requested read-only query directly with `host:victim3`. Treat endpoint resolution as the number of answered endpoints, not the number of data rows: a response with zero data rows can still identify exactly one target.
 
 Apply this sequence before reporting the final result:
 
@@ -46,6 +100,27 @@ Apply this sequence before reporting the final result:
 5. If either selector returns multiple endpoints, do not choose one or re-query a single Orbital ID. Continue with the result from that selector and show all returned hosts and their result rows. State clearly that `host:NAME%` included multiple endpoints.
 
 Do not apply the hostname fallback to an API, authentication, SQL, table, column, or endpoint execution error. Diagnose those errors through the normal failure-recovery path; changing the selector would not repair the query.
+
+## No-Response Reporting
+
+After the hostname-resolution sequence, classify an Orbital no-response only
+when zero endpoints answered and no API, authentication, transport, SQL,
+table, column, or endpoint query error occurred. Zero data rows from an
+answered endpoint is a valid no-hit, not a no-response.
+
+For one explicit host (or a pre-resolved single stable endpoint with a canonical
+hostname), return the confirmed no-response to the SherlockBond Routing Gate.
+That gate may perform the user-authorized, read-only last-seen context lookup;
+this skill must not run an extra Orbital probe or search historic jobs. Present
+such context as historical observation, never as proof that the endpoint is
+currently offline or online.
+
+For an IP range/CIDR, wildcard, `all`, `random`, OS selector, multiple target
+selectors, or any result with a multi-endpoint scope, do not request EDR/XDR
+per-device enrichment. Show only the counts returned by Orbital: reported
+target count, answered endpoints, and not-answered endpoints when derivable
+from the same response. If the target count is absent, write `not derivable
+from the Orbital response`; never estimate it from data rows.
 
 After showing a multi-endpoint wildcard result, ask exactly: `Multiple hosts matched host:NAME%. Please clarify the device definition. Reply re-do to resolve the right computer name through Secure Endpoint and XDR Assets.` If the user replies `re-do`, query the Secure Endpoint Computers API with `GET /v1/computers?hostname=NAME&limit=10`, then use the `xdr-apis` Asset guidance and its current documented asset-search contract to compare candidate device identities. Show the candidate names and identity relationships, ask the user to choose the canonical device definition, and only then re-run the original query against the selected stable selector.
 
@@ -87,7 +162,7 @@ If the user has not supplied an exact Event Viewer channel, ask for it unless th
 Use the tracked profile when a Job ID, scheduled expiry window, multiple targets, a wildcard, an endpoint that may be offline, or later result retrieval is required. Submit it without initial polling when fast acknowledgement matters:
 
 ```bash
-python3 "${CODEX_HOME:-$HOME/.codex}/skills/orbital-run-endpoint-operation/scripts/run_live_query.py" \
+python3 "<this skill>/scripts/run_live_query.py" \
   --execution-profile tracked \
   --no-status-poll \
   --target host:EXAMPLE-HOST \
@@ -101,7 +176,7 @@ Show the returned Job ID immediately, then retrieve it once with `--job-id JOB_I
 
 Before every real submission, confirm the exact target selector, SQL, and query purpose. Reject ambiguous identifiers and unapproved broad scope. `all`, `random`, OS selectors, CIDR ranges, multiple broad wildcards, and wildcard host matching require explicit approval plus `--approve-broad-target`, except for the documented post-failure `host:NAME%` FQDN-resolution fallback above.
 
-For a known short hostname that might be stored as an FQDN, retry only with a narrow trailing wildcard such as `host:lab-host-02%`. Do not use contains matching such as `host:%host-02%`.
+For a known short hostname that might be stored as an FQDN, retry only with a narrow trailing wildcard such as `host:slate%`. Do not use contains matching such as `host:%late%`.
 
 Use project context, schema validation, catalog data, or query-method memory only when the query is new, complex, potentially expensive, platform-specific, incident-sensitive, or a returned table/column error needs correction. Read [references/targeting-and-query-design.md](references/targeting-and-query-design.md) for those cases. In another project, do not search relative `project-context` paths that are not present.
 
@@ -133,7 +208,7 @@ Never print or store credentials, tokens, product IDs, endpoint evidence, raw re
 Use `--dry-run` to validate a planned new query without acquiring a token, calling Orbital, or contacting an endpoint. It prints the selected profile, API path, request body, osquery tables, sanitized context summary, and local preflight timing.
 
 ```bash
-python3 "${CODEX_HOME:-$HOME/.codex}/skills/orbital-run-endpoint-operation/scripts/run_live_query.py" \
+python3 "<this skill>/scripts/run_live_query.py" \
   --dry-run \
   --execution-profile interactive \
   --target host:EXAMPLE-HOST \
@@ -154,3 +229,10 @@ Start every execution result with the exact target definition and target scope. 
 - Read [references/targeting-and-query-design.md](references/targeting-and-query-design.md) for non-fast-path target selection, schema checks, table selection, or platform/cost concerns.
 - Read [references/tracked-query-and-results.md](references/tracked-query-and-results.md) for scheduled query lifecycle, errors, no-response interpretation, stored results, and report details.
 - Read [references/scripts-and-actions.md](references/scripts-and-actions.md) only for catalog or inline script execution.
+
+## Runtime paths
+
+`$AI_STATE_DIR` defaults to `$CODEX_HOME/state` and `$AI_SECRETS_DIR` to
+`$CODEX_HOME/credentials` (Webex: `$CODEX_HOME/secrets`); `CODEX_HOME`
+defaults to `~/.codex`. See `docs/runtime-paths.md` in `Troja007/ai_projects`.
+Never store these files in the repository.
