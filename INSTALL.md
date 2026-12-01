@@ -251,6 +251,21 @@ These items are intentionally not included from GitHub and must stay local:
 - Raw endpoint validation results.
 - Tenant, customer, hostname, IP, GUID, username, token, or raw API response data.
 
+## Recreate Local Runtime State
+
+Local runtime data is created for the new instance; it is not part of the portable GitHub package. The existing source machine's Codex SQLite/session state, local task-memory folder, catalog/API caches, operational logs, run ledgers, and raw Endpoint/Catalog results are not copied during installation.
+
+| Local state | New-instance action |
+| --- | --- |
+| Environment profile, Corporate Wiki mount, and credentials | Configure from the new instance's approved profile and secret-management workflow. Never copy profile paths or credential values from another machine. |
+| Task memory | Create a fresh root at the exact `task_memory.root` resolved from that profile; do not copy the prior task folder. |
+| Codex runtime databases and session state | Let the new Codex instance create its own local state. |
+| Project activity logs and run ledgers | Start new local-only logs and ledgers. Keep them out of GitHub. |
+| Orbital catalog/API cache | Leave absent during installation. If later needed, rebuild in a separately authorized catalog-import task with `tools-and-memory/import_orbital_catalog.py` after approved credential provisioning. Do not fetch organization exports during installation. |
+| Raw Endpoint/Catalog operation results | Keep them in their authorized protected operational storage. They are not bootstrap inputs and are not copied into the Wiki or repository. |
+
+The repository includes helpers and documented workflows for these operations; their presence does not authorize API or Endpoint activity during installation.
+
 ## First Verification Checklist
 
 After import and skill installation:
