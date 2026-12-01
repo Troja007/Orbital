@@ -32,9 +32,45 @@ Install `skill-bootstrap` first, then the shared skills used by Orbital:
 - `llm-wiki`
 - `personal-knowledge-base`
 - `task-memory` (the user's requested task-local memory behavior)
+- `project-entry` (the project instructions require its routed Wiki startup workflow)
 
-In a Codex shell, set the skill destination and install `skill-bootstrap` from
-the private canonical repository:
+First stage and audit the selected shared prerequisites and six Orbital skills
+in a temporary directory. This uses Codex's built-in `skill-installer`; the
+public and private skills are not installed globally until the staged audit
+passes.
+
+```bash
+set -e
+SKILL_HOME="${CODEX_HOME:-$HOME/.codex}/skills"
+SKILL_AUDIT_DIR="$(mktemp -d)"
+trap 'rm -rf "$SKILL_AUDIT_DIR"' EXIT
+python3 "$SKILL_HOME/.system/skill-installer/scripts/install-skill-from-github.py" \
+  --repo Troja007/ai_projects \
+  --path .agents/skills/skill-bootstrap \
+        .agents/skills/cisco-security-api-access \
+        .agents/skills/secure-endpoint-edr-xdr-credential-management \
+        .agents/skills/llm-wiki \
+        .agents/skills/personal-knowledge-base \
+        .agents/skills/task-memory \
+        .agents/skills/project-entry \
+  --dest "$SKILL_AUDIT_DIR"
+python3 tools-and-memory/install_project_skills.py \
+  --dest "$SKILL_AUDIT_DIR" --apply
+for required in skill-bootstrap cisco-security-api-access \
+  secure-endpoint-edr-xdr-credential-management llm-wiki \
+  personal-knowledge-base task-memory project-entry github-sync-workflow \
+  orbital-api-access orbital-catalog-result-profiles \
+  orbital-query-method-memory orbital-run-endpoint-operation \
+  orbital-update-catalog; do
+  test -f "$SKILL_AUDIT_DIR/$required/SKILL.md"
+done
+python3 "$SKILL_AUDIT_DIR/skill-bootstrap/scripts/bootstrap_skills.py" \
+  --audit-skills-dir "$SKILL_AUDIT_DIR"
+```
+
+After the staged audit passes, install the same selected skills once into the
+new Codex skill directory. Install `skill-bootstrap` first, then the remaining
+private shared skills, then the six project skills:
 
 ```bash
 SKILL_HOME="${CODEX_HOME:-$HOME/.codex}/skills"
@@ -42,11 +78,7 @@ python3 "$SKILL_HOME/.system/skill-installer/scripts/install-skill-from-github.p
   --repo Troja007/ai_projects \
   --path .agents/skills/skill-bootstrap \
   --dest "$SKILL_HOME"
-```
 
-Then use the same `skill-installer` helper to install the remaining shared skills:
-
-```bash
 python3 "$SKILL_HOME/.system/skill-installer/scripts/install-skill-from-github.py" \
   --repo Troja007/ai_projects \
   --path \
@@ -55,12 +87,28 @@ python3 "$SKILL_HOME/.system/skill-installer/scripts/install-skill-from-github.p
     .agents/skills/llm-wiki \
     .agents/skills/personal-knowledge-base \
     .agents/skills/task-memory \
+    .agents/skills/project-entry \
   --dest "$SKILL_HOME"
+
+python3 tools-and-memory/install_project_skills.py \
+  --dest "$SKILL_HOME" --apply
+
+for required in skill-bootstrap cisco-security-api-access \
+  secure-endpoint-edr-xdr-credential-management llm-wiki \
+  personal-knowledge-base task-memory project-entry github-sync-workflow \
+  orbital-api-access orbital-catalog-result-profiles \
+  orbital-query-method-memory orbital-run-endpoint-operation \
+  orbital-update-catalog; do
+  test -f "$SKILL_HOME/$required/SKILL.md" || exit 1
+done
 ```
 
-After the Orbital skills are installed, audit the selected skill directory and
-validate the new environment profile with the installed `skill-bootstrap`
-workflow before using Wiki or API integrations.
+The audit checks skill contracts and portability; it does not prove that
+dependencies are present. The Orbital API, catalog result profile,
+query-memory, endpoint operation, and catalog update skills declare
+`cisco-security-api-access` as a dependency. The `llm-wiki` skill requires
+`personal-knowledge-base`, and the project instructions require `project-entry`
+for startup routing.
 
 If the private repository or one of these skills is unavailable, the full
 integrated Wiki/API workflow is not installed; report that dependency as
@@ -72,27 +120,59 @@ another environment.
 This repository provides the portable, sanitized Orbital execution package. It
 does not contain the complete Corporate project memory. For full Corporate
 context, the target environment must have authorized access to the Corporate
-LLM-Wiki and route this project to vault `company-work` using its local
+LLM-Wiki and route this project to vault `company-work` using its own local
 environment profile. Keep that profile, local paths, and Corporate Wiki files
 out of this repository.
 
-After installing the shared prerequisites and six project skills:
+1. Ensure the new instance can access the already approved Corporate Wiki
+   storage through its normal company mount or connector. Do not guess or create
+   a replacement Wiki root.
+2. Configure exactly one portable profile entry point: `AI_ENVIRONMENT_PROFILE`
+   pointing to the new instance's own profile, or `AI_WORKBENCH_HOME` pointing
+   to its own workbench root. For a new portable installation, do not use the
+   legacy `CODEX_*` profile variables.
+3. In the profile, enable the existing Corporate vault with its existing stable
+   vault ID and locally approved Wiki root. Set
+   `knowledge.routing.onedrive_scope` to `corporate`. Set
+   `task_memory.scope` to `corporate` and `task_memory.root` to a local
+   task-memory directory approved for the new instance. If that chosen directory
+   does not exist, create it with `mkdir -p "$TASK_MEMORY_ROOT"` after setting
+   that variable to the exact profile-resolved path; never guess a root.
+   Do not copy the old task-memory folder. Preserve the Orbital
+   project record in that vault's `04_INDEX/project-defaults.json`, keyed by
+   `https://github.com/Troja007/Orbital.git`, with `route_status: active`,
+   `scope: corporate`, and the same vault ID. Never derive scope from a
+   repository name or local path.
+4. Validate the new profile and the selected Wiki with the installed shared
+   tools. The profile report must show a valid Corporate task-memory root.
+   Resolve both paths from the new instance:
 
-1. Configure the active local profile with the user's approved Corporate Wiki
-   location and verify that the Orbital project route resolves to `company-work`.
-2. Validate the profile and audit the installed skill set with `skill-bootstrap`.
-   Create only non-secret local directories or templates declared by the skill
-   contracts; rebuild caches and runtime state from documented sources.
-3. Keep task-local memory enabled through the installed `task-memory` workflow,
-   using a new local task-memory root for the new environment.
-4. Provision Orbital credentials only through the approved local secret
-   management flow. Never place credential values in chat, the Wiki, or GitHub.
-5. Verify the repository skills, required context folders, Wiki route, and local
-   prerequisites. Do not make Orbital API calls during installation.
+```bash
+python3 <skill-bootstrap>/scripts/bootstrap_skills.py \
+  --validate-environment-profile <resolved-environment-profile.json>
 
-If the Corporate Wiki is not available in a new environment, the sanitized
-repository context remains usable, but that environment must report that its
-complete Corporate memory layer has not been connected.
+python3 <skill-bootstrap>/scripts/bootstrap_skills.py \
+  --post-update-knowledge-check <installed-llm-wiki-skill> \
+  --environment-profile <resolved-environment-profile.json> \
+  --active-vault-id company-work \
+  --active-scope corporate
+```
+
+5. With task memory enabled by the `task-memory` skill, use `llm-wiki` to
+   search the selected Corporate vault for `Orbital` and open
+   `02_WIKI/okf/topics/orbital-project-migration.md`. Confirm that the project
+   route resolves and the migration Topic, source map, and inventory are
+   readable before treating Wiki knowledge as available.
+6. Keep local runtime databases, caches, and credentials on their documented
+   local setup path. Create only non-secret local state declared by the skill
+   contracts. Provision credentials separately through the approved secret
+   management workflow; live API and endpoint operations are a separate task.
+
+A successful skill audit alone does not establish that the Corporate Wiki is
+mounted, the profile is valid, the project route resolves, or every declared
+shared dependency is present. Report these checks separately. If the Corporate
+Wiki is unavailable in a new environment, the sanitized repository context
+remains usable, but the Corporate project memory is not connected.
 
 ## Prompt For A New Codex Chat
 
@@ -103,28 +183,21 @@ Repository:
 https://github.com/Troja007/Orbital
 
 Goal:
-Set up this repository as the active Codex project workspace, then install all project skills from the repo so Codex can use the Orbital context, query-method memory, catalog snapshots, result profiles, and helper workflows.
+Set up this repository as the active Codex project workspace and connect its portable definitions to the authorized Corporate LLM-Wiki route.
 
 Required steps:
-1. Clone or open the GitHub repository as the active workspace.
-2. Read `README.md`, `AGENTS.md`, and `INSTALL.md`.
-3. Confirm the following folders/files exist:
-   - `project-context/`
-   - `product-context/`
-   - `notes-and-memory/decisions/`
-   - `tools-and-memory/query-method-memory/`
-   - `queries_and_scripts/catalog_snapshot/`
-   - `queries_and_scripts/catalog_result_profiles/`
-   - `skills/`
-4. Install `skill-bootstrap` first, then the shared `ai_projects` prerequisites listed in this guide: Cisco API access, credential management, LLM-Wiki, personal knowledge base, and task memory.
-5. Preview the six Orbital project skills with `python3 tools-and-memory/install_project_skills.py`; after reviewing the preview, install them with `--apply`.
-6. Configure the local Corporate Wiki profile and verify that the Orbital repository route resolves to `company-work`; keep task-local memory enabled.
-7. Use `skill-bootstrap` to validate the profile and audit the installed skill set; create only non-secret local state declared by contracts.
-8. Do not create, request, print, or store credentials in the repository or chat. Provision them only through the approved local secret-management flow.
-9. Do not run Orbital API calls during installation.
-10. Report installed versions, the active Wiki route, and any unconfigured local prerequisites.
+1. Clone or open the repository as the active project and read README.md, AGENTS.md, and INSTALL.md.
+2. Confirm project-context/, product-context/, notes-and-memory/decisions/, tools-and-memory/query-method-memory/, queries_and_scripts/catalog_snapshot/, queries_and_scripts/catalog_result_profiles/, and skills/ exist.
+3. Install skill-bootstrap first, then the private shared prerequisites: cisco-security-api-access, secure-endpoint-edr-xdr-credential-management, llm-wiki, personal-knowledge-base, task-memory, and project-entry.
+4. Stage those prerequisites plus the six Orbital skills in an isolated temporary skills folder. Run the bootstrap audit there, then install the same set into the new Codex skill directory. Explicitly verify all declared dependencies are present; the portability audit alone does not do that.
+5. Configure this instance's own environment profile to the already approved Corporate Wiki mount and existing company-work vault. Set task_memory.scope to corporate and task_memory.root to a local directory approved for this instance. If that selected directory is absent, create it only after resolving the exact path from the profile. Do not copy another profile or task-memory folder.
+6. Validate the profile and selected Wiki with the commands in INSTALL.md. Confirm the Orbital remote route resolves and search for the project migration Topic.
+7. Recreate only non-secret local state declared by the skill contracts. Keep caches, databases, logs, and endpoint/API result data local or regenerate them through their documented helper when needed.
+8. Do not create, request, print, or store credential values. Provision credentials separately through the approved local secret-management flow.
+9. Do not run Orbital API or endpoint operations during installation.
+10. Report installed versions, the active Wiki route, validation findings, and any unconfigured local prerequisites.
 
-Use the repository as the portable, sanitized Orbital execution package. For complete Corporate project memory, also connect the authorized Corporate LLM-Wiki through the active environment profile; the repository alone is not a full export of that Wiki.
+The repository is the portable, sanitized Orbital execution package. Corporate Wiki data and local environment profiles remain in their approved private locations.
 ```
 
 ## Skill Install Command
@@ -132,13 +205,15 @@ Use the repository as the portable, sanitized Orbital execution package. For com
 From the cloned repository, preview the current project skill installation:
 
 ```bash
-python3 tools-and-memory/install_project_skills.py
+SKILL_HOME="${CODEX_HOME:-$HOME/.codex}/skills"
+python3 tools-and-memory/install_project_skills.py --dest "$SKILL_HOME"
 ```
 
 Then install the six current skill trees:
 
 ```bash
-python3 tools-and-memory/install_project_skills.py --apply
+SKILL_HOME="${CODEX_HOME:-$HOME/.codex}/skills"
+python3 tools-and-memory/install_project_skills.py --dest "$SKILL_HOME" --apply
 ```
 
 The installer refuses to overwrite an existing skill folder and excludes
@@ -182,8 +257,10 @@ After import and skill installation:
 
 1. Confirm the repository is the active workspace.
 2. Confirm `README.md`, `AGENTS.md`, and this `INSTALL.md` were read.
-3. Confirm the six project skills are installed.
+3. Confirm the six project skills and all declared shared dependencies are installed.
 4. Confirm the repository context folders exist.
-5. Confirm no credentials were created or committed.
-6. Confirm no Orbital API calls were run during installation.
-7. Report missing local-only items only as prerequisites, not as errors.
+5. Confirm the new environment profile validates, task memory has an approved existing root, and the selected Corporate Wiki check has no findings.
+6. Confirm the Orbital remote resolves to the active Corporate project route and the migration Topic is searchable/readable.
+7. Confirm no credentials were created or committed.
+8. Confirm no Orbital API calls were run during installation.
+9. Report missing local-only items only as prerequisites, not as errors.
